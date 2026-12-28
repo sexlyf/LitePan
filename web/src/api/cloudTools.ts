@@ -6,6 +6,12 @@ export interface CloudTool115Status {
   available: boolean;
 }
 
+export interface CloudToolAmaneStatus {
+  enabled: boolean;
+  available: boolean;
+  output_dir?: string;
+}
+
 export interface StrmDeleteTaskConfig {
   task_id: number;
   threshold: number;
@@ -177,6 +183,9 @@ export const cloudToolsApi = {
     http.post<{ enabled: boolean }>("/admin/tools/115-strm/enabled", { enabled }),
   clear115Cache: (accountId = 0) =>
     http.post<{ removed: number }>("/admin/tools/115-strm/cache/clear", { account_id: accountId }),
+  statusAmane: () => http.get<CloudToolAmaneStatus>("/admin/tools/amane/status"),
+  setAmaneEnabled: (enabled: boolean) =>
+    http.post<CloudToolAmaneStatus>("/admin/tools/amane/enabled", { enabled }),
 };
 
 export const strmDeleteApi = {
