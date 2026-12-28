@@ -161,8 +161,6 @@ async function clearCache() {
 
       <StrmDeleteToolCard :search-query="searchQuery" />
 
-      <PluginManagerPanel embedded :search-query="searchQuery" @match-count="pluginMatchCount = $event" />
-
       <ToolCard
         v-show="matches('Amane 联动')"
         name="Amane 联动"
@@ -195,6 +193,10 @@ async function clearCache() {
         </template>
         复用原有扫描同步输出到 Amane 目录，不增加 API 请求；增量仍按 LitePan 原目录判断。
       </ToolCard>
+
+      <PluginManagerPanel embedded :search-query="searchQuery" @match-count="pluginMatchCount = $event" />
+
+
     </div>
     <div v-if="!hasMatch" class="tool-search__empty">没有找到相关工具</div>
   </div>
