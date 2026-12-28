@@ -167,8 +167,8 @@ async function clearCache() {
             type="button"
             :class="{ on: amaneStatus.enabled }"
             :aria-label="amaneStatus.enabled ? '停用 Amane 联动' : '启用 Amane 联动'"
-            :disabled="amaneSaving || (!amaneStatus.available && !amaneStatus.enabled)"
-            :title="amaneStatus.available ? '启用 / 停用' : '请先在 Docker 中映射 Amane 专用目录'"
+            :disabled="amaneSaving"
+            :title="amaneStatus.available ? '启用 / 停用' : '点击启用时检查目录映射；未映射会提示错误'"
             @click="toggleAmaneEnabled"
           >
             <svg viewBox="0 0 16 16" aria-hidden="true">
