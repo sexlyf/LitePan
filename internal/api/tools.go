@@ -65,3 +65,33 @@ func (h *Handler) clear115StrmDirCache(w http.ResponseWriter, r *http.Request) {
 	}
 	writeOK(w, map[string]any{"removed": n})
 }
+
+
+// getAmaneIntegrationStatus reports the dedicated STRM output destination.
+func (h *Handler) getAmaneIntegrationStatus(w http.ResponseWriter, _ *http.Request) {
+	if h.strm == nil {
+		writeOK(w, map[string]any{"enabled": false, "available": false})
+		return
+	}
+	writeOK(w, h.strm.AmaneIntegrationStatus())
+}
+
+// setAmaneIntegrationEnabled toggles direct dual-output STRM generation.
+func (h *Handler) setAmaneIntegrationEnabled(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err := decodeJSON(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	if h.strm == nil {
+		writeJSON(w, http.StatusServiceUnavailable, Resp{Success: false, Message: "STRM 服务不可用"})
+		return
+	}
+	if err := h.strm.SetAmaneIntegrationEnabled(in.Enabled); err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeOK(w, h.strm.AmaneIntegrationStatus())
+}
