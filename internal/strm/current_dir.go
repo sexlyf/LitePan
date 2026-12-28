@@ -234,6 +234,7 @@ func (s *Service) currentDirectoryWriter(work *currentDirWork, token string) str
 		root: work.root, outputDir: work.rules.outputRelDir, baseURL: s.scanBaseURL(), mode: work.task.ScanMode,
 		isoFilename: work.scanCfg.ISOFilenameEnabled, sign: s.SignatureEnabled(), migrateISO: true,
 		owners: scanOwnership{accountID: work.task.AccountID, parentID: work.task.ParentID, token: token, secret: s.secret, isRetiredToken: s.settings.IsRetiredStrmToken},
+		amaneRoot: work.scanCfg.AmaneOutputDir, amaneEnabled: work.scanCfg.AmaneEnabled,
 	}
 }
 

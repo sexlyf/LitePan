@@ -8,6 +8,7 @@ import (
 	"litepan/internal/playback"
 	"litepan/internal/settings"
 	"os"
+	"strings"
 	"path/filepath"
 	"testing"
 	"time"
@@ -463,5 +464,53 @@ func TestCurrentDirectoryReturnsWriteFailure(t *testing.T) {
 	_, err = svc.GenerateCurrentDirectory(ctx, aid, "library", "/库", []string{"库"}, []CurrentDirectoryEntry{{ID: "a", Name: "a.mkv"}})
 	if ae, ok := domain.AsAppError(err); !ok || ae.Code != domain.CodeInternal || svc.IsTaskFileOperationBusy(id) {
 		t.Fatalf("写入失败应返回错误并释放任务锁：%v", err)
+	}
+}
+
+func TestCurrentDirectoryWriterWritesAmaneSTRMWithDuration(t *testing.T) {
+	svc, _ := testService(t)
+	primaryRoot := t.TempDir()
+	amaneRoot := t.TempDir()
+	work := &currentDirWork{
+		task: &domain.StrmTask{
+			AccountID: 1, ParentID: "library", ScanMode: domain.StrmScanModeIncrementalMissing,
+		},
+		root:  primaryRoot,
+		rules: scanRules{outputRelDir: "任务"},
+		scanCfg: ScanSettings{
+			AmaneOutputDir: amaneRoot,
+			AmaneEnabled:   true,
+		},
+	}
+
+	writer := svc.currentDirectoryWriter(work, "test-token")
+	writer.recordChange = func(domain.StrmRunEntry) {}
+	item := mediaCandidate{fileID: "video-id", fileName: "movie.mkv", durationSec: 3723}
+	plan, err := writer.plan(item)
+	if err != nil {
+		t.Fatalf("生成 STRM 计划失败: %v", err)
+	}
+	if !strings.HasSuffix(plan.url, "#amane_duration=01:02:03") {
+		t.Fatalf("播放 URL 未包含正确时长片段：%q", plan.url)
+	}
+	if _, err := writer.apply(plan); err != nil {
+		t.Fatalf("写入 STRM 失败: %v", err)
+	}
+
+	primaryPath := filepath.Join(primaryRoot, "任务", "movie.strm")
+	amanePath := filepath.Join(amaneRoot, "任务", "movie.strm")
+	primaryContent, err := os.ReadFile(primaryPath)
+	if err != nil {
+		t.Fatalf("读取普通 STRM 失败: %v", err)
+	}
+	amaneContent, err := os.ReadFile(amanePath)
+	if err != nil {
+		t.Fatalf("读取 Amane STRM 失败: %v", err)
+	}
+	if string(primaryContent) != string(amaneContent) {
+		t.Fatalf("两份 STRM URL 不一致：普通=%q，Amane=%q", primaryContent, amaneContent)
+	}
+	if string(primaryContent) != plan.url+"\n" {
+		t.Fatalf("STRM 内容=%q，期望 %q", primaryContent, plan.url+"\\n")
 	}
 }
