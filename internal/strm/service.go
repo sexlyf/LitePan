@@ -792,7 +792,7 @@ func (s *Service) scanSettings() ScanSettings {
 		MetadataSyncMode:       normalizeMetadataSyncMode(s.settings.String(settings.KeyStrmMetadataSyncMode)),
 		Tool115TreeEnabled:     s.settings.Bool(settings.KeyStrmTool115TreeEnabled),
 		AmaneOutputDir:         s.amaneStrmDir,
-		AmaneEnabled:           s.settings.Bool(settings.KeyStrmToolAmaneEnabled),
+		AmaneEnabled:           s.settings.Bool(settings.KeyStrmToolAmaneEnabled) && s.amaneOutputAvailable(),
 	}
 }
 
