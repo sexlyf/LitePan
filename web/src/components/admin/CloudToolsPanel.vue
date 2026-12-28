@@ -25,7 +25,7 @@ const { runLoad } = useSettingsLoad();
 
 const searchQuery = computed(() => props.searchQuery);
 const pluginMatchCount = ref(0);
-const cardTitles = ["Emby/Jellyfin 反代", "飞牛影视反代", "115 STRM 增强", "Amane 联动", "夸克 STRM 接管", "AI 辅助识别", "目录整理分类", "STRM 删除监控"];
+const cardTitles = ["Emby/Jellyfin 反代", "飞牛影视反代", "115 STRM 增强", "夸克 STRM 接管", "AI 辅助识别", "目录整理分类", "STRM 删除监控", "Amane 联动"];
 
 function matches(title: string) {
   return containsQuery(title, searchQuery.value);
@@ -153,6 +153,16 @@ async function clearCache() {
         </template>
       </ToolCard>
 
+      <QuarkTVToolCard :search-query="searchQuery" />
+
+      <AIToolCard :search-query="searchQuery" />
+
+      <ClassificationToolCard :search-query="searchQuery" />
+
+      <StrmDeleteToolCard :search-query="searchQuery" />
+
+      <PluginManagerPanel embedded :search-query="searchQuery" @match-count="pluginMatchCount = $event" />
+
       <ToolCard
         v-show="matches('Amane 联动')"
         name="Amane 联动"
@@ -183,18 +193,8 @@ async function clearCache() {
             </svg>
           </button>
         </template>
-        启用后，LitePan 在一次网盘扫描和 STRM 生成过程中，直接向原有目录与 Amane 专用目录各写入一份 STRM；不增加 115 API 请求。增量判断始终只依据 LitePan 原有 STRM 目录。
+        复用原有扫描同步输出到 Amane 目录，不增加 API 请求；增量仍按 LitePan 原目录判断。
       </ToolCard>
-
-      <QuarkTVToolCard :search-query="searchQuery" />
-
-      <AIToolCard :search-query="searchQuery" />
-
-      <ClassificationToolCard :search-query="searchQuery" />
-
-      <StrmDeleteToolCard :search-query="searchQuery" />
-
-      <PluginManagerPanel embedded :search-query="searchQuery" @match-count="pluginMatchCount = $event" />
     </div>
     <div v-if="!hasMatch" class="tool-search__empty">没有找到相关工具</div>
   </div>
