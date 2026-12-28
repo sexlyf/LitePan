@@ -273,7 +273,6 @@ func TestParsePlayReferenceIgnoresDurationFragment(t *testing.T) {
 	}
 }
 
-
 func TestStrmWriterWritesAmaneOutputInSameGeneration(t *testing.T) {
 	root := t.TempDir()
 	amaneRoot := t.TempDir()
