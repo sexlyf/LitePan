@@ -112,6 +112,7 @@ services:
     # 注意：也可以在程序内「目录整理 → TMDB 设置」填写反代主域名（自动补 /3 与 /t/p），与 hosts 二选一即可
 ```
 
+启用「辅助工具 → 增强工具 → Amane 联动」前，需要确保 `./amane-strm` 已映射到容器 `/app/amane-strm`；同时将同一个宿主机目录映射给 Amane 容器，作为 Amane 的 STRM 输入目录。  
 打开 `http://你的IP:5211`，默认管理员密码均为admin。  
 需要 FUSE 时请确保宿主机具备 `/dev/fuse` 权限。
 
