@@ -56,6 +56,6 @@ ENV LITEPAN_DATA_DIR=/app/data \
 
 EXPOSE 5211 42069/tcp 42069/udp
 
-VOLUME ["/app/data", "/app/strm", "/app/mounts"]
+VOLUME ["/app/data", "/app/strm", "/app/mounts", "/app/amane-strm"]
 
 ENTRYPOINT ["/app/litepan"]
