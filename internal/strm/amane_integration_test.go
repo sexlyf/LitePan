@@ -3,10 +3,11 @@ package strm
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
-func TestAmaneOutputAvailableRequiresIndependentExistingDirectory(t *testing.T) {
+func TestAmaneOutputAvailableRequiresMountedIndependentDirectory(t *testing.T) {
 	base := t.TempDir()
 	primaryDir := filepath.Join(base, "strm")
 	amaneDir := filepath.Join(base, "amane-strm")
@@ -17,8 +18,8 @@ func TestAmaneOutputAvailableRequiresIndependentExistingDirectory(t *testing.T) 
 		t.Fatal(err)
 	}
 	svc := &Service{strmDir: primaryDir, amaneStrmDir: amaneDir}
-	if !svc.amaneOutputAvailable() {
-		t.Fatal("independent existing Amane directory should be available")
+	if svc.amaneOutputAvailable() {
+		t.Fatal("an ordinary directory without a mount must not be available")
 	}
 
 	missing := &Service{strmDir: primaryDir, amaneStrmDir: filepath.Join(base, "missing")}
@@ -38,5 +39,20 @@ func TestAmaneOutputAvailableRequiresIndependentExistingDirectory(t *testing.T) 
 	parent := &Service{strmDir: primaryDir, amaneStrmDir: base}
 	if parent.amaneOutputAvailable() {
 		t.Fatal("parent Amane output directory must be rejected")
+	}
+}
+
+func TestMountInfoContainsExactMountPoint(t *testing.T) {
+	mountInfo := "36 25 0:32 / /app/amane-strm rw,relatime - ext4 /dev/sda rw\n" +
+		"37 25 0:33 / /app/path\\040with\\040space rw,relatime - ext4 /dev/sdb rw\n"
+
+	if !mountInfoContains(strings.NewReader(mountInfo), "/app/amane-strm") {
+		t.Fatal("expected exact Amane mount point to be detected")
+	}
+	if mountInfoContains(strings.NewReader(mountInfo), "/app") {
+		t.Fatal("parent directory must not be treated as the Amane mount point")
+	}
+	if !mountInfoContains(strings.NewReader(mountInfo), "/app/path with space") {
+		t.Fatal("mountinfo escaped spaces should be decoded")
 	}
 }
