@@ -41,12 +41,12 @@ type Service struct {
 	files      *file.Service
 	playback   *playback.Service
 	settings   *settings.Service
-	dataDir    string
-	strmDir       string
-	amaneStrmDir  string
-	amaneEnabled  atomic.Bool
-	listenAddr    string
-	secret     []byte
+	dataDir      string
+	strmDir      string
+	amaneStrmDir string
+	amaneEnabled atomic.Bool
+	listenAddr   string
+	secret       []byte
 	bus        *eventbus.Bus
 	log        *slog.Logger
 
@@ -81,11 +81,11 @@ type ServiceOptions struct {
 	Files      *file.Service
 	Playback   *playback.Service
 	Settings   *settings.Service
-	DataDir    string
-	StrmDir       string
-	AmaneStrmDir  string
-	ListenAddr    string
-	Secret     []byte
+	DataDir      string
+	StrmDir      string
+	AmaneStrmDir string
+	ListenAddr   string
+	Secret       []byte
 	Bus        *eventbus.Bus
 	Log        *slog.Logger
 }
