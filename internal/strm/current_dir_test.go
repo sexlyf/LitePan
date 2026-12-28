@@ -465,3 +465,27 @@ func TestCurrentDirectoryReturnsWriteFailure(t *testing.T) {
 		t.Fatalf("写入失败应返回错误并释放任务锁：%v", err)
 	}
 }
+
+func TestCurrentDirectoryWriterUsesAmaneOutputSettings(t *testing.T) {
+	svc, _ := testService(t)
+	amaneRoot := t.TempDir()
+	work := &currentDirWork{
+		task: &domain.StrmTask{
+			AccountID: 1, ParentID: "library", ScanMode: domain.StrmScanModeIncrementalMissing,
+		},
+		root:  t.TempDir(),
+		rules: scanRules{outputRelDir: "任务"},
+		scanCfg: ScanSettings{
+			AmaneOutputDir: amaneRoot,
+			AmaneEnabled:   true,
+		},
+	}
+
+	writer := svc.currentDirectoryWriter(work, "test-token")
+	if writer.amaneRoot != amaneRoot {
+		t.Fatalf("Amane 输出目录=%q，期望 %q", writer.amaneRoot, amaneRoot)
+	}
+	if !writer.amaneEnabled {
+		t.Fatal("当前目录写入器应继承 Amane 联动启用状态")
+	}
+}
