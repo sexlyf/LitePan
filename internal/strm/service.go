@@ -1002,7 +1002,7 @@ func (s *Service) amaneOutputAvailable() bool {
 		return false
 	}
 	info, err := os.Stat(secondary)
-	return err == nil && info.IsDir()
+	return err == nil && info.IsDir() && isMountedDirectory(secondary)
 }
 
 func (s *Service) AmaneIntegrationStatus() AmaneIntegrationStatus {
