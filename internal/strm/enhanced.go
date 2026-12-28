@@ -140,7 +140,7 @@ func scanEnhancedTask(
 			continue
 		}
 		recordMetadataDirectory(state.metadataDirs, e.ParentID, relDirs)
-		classified := rules.classify(e.FileID, e.Name, e.Size, relDirs)
+		classified := rules.classify(e.FileID, e.Name, e.Size, e.DurationSec, relDirs)
 		if classified.hasMedia {
 			harvest.candidates = append(harvest.candidates, classified.media)
 			if rules.syncMetadata {

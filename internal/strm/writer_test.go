@@ -201,3 +201,72 @@ func TestMetadataSyncerMigratesAlignedISOFileWithoutDownload(t *testing.T) {
 		t.Fatalf("migrated metadata = %q, err=%v", got, err)
 	}
 }
+
+
+func TestSTRMDurationFragment(t *testing.T) {
+	cases := []struct {
+		seconds int64
+		want    string
+	}{
+		{0, ""},
+		{-1, ""},
+		{1, "#amane_duration=00:00:01"},
+		{5234, "#amane_duration=01:27:14"},
+		{359999, "#amane_duration=99:59:59"},
+		{360000, ""},
+	}
+	for _, tc := range cases {
+		if got := durationFragment(tc.seconds); got != tc.want {
+			t.Errorf("durationFragment(%d) = %q, want %q", tc.seconds, got, tc.want)
+		}
+	}
+}
+
+func TestStrmWriterAppendsDurationWithoutChangingPlayURL(t *testing.T) {
+	root := t.TempDir()
+	writer := strmFileWriter{
+		root: root, outputDir: "任务", baseURL: "https://litepan.test",
+		owners: scanOwnership{accountID: 7, token: "token"},
+	}
+	item := mediaCandidate{fileID: "file-1", fileName: "影片.mkv", durationSec: 5234}
+	plan, err := writer.plan(item)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantURL := BuildPlayURL("https://litepan.test", 7, "file-1", "影片.mkv", "token", false, nil) +
+		"#amane_duration=01:27:14"
+	if plan.url != wantURL {
+		t.Fatalf("STRM URL = %q, want %q", plan.url, wantURL)
+	}
+	if _, err := writer.apply(plan); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(root, "任务", "影片.strm"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != wantURL+"\n" {
+		t.Fatalf("STRM content = %q, want %q", data, wantURL+"\n")
+	}
+
+	legacy := mediaCandidate{fileID: "file-2", fileName: "无时长.mkv"}
+	legacyPlan, err := writer.plan(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if legacyPlan.url != BuildPlayURL("https://litepan.test", 7, "file-2", "无时长.mkv", "token", false, nil) {
+		t.Fatalf("无时长文件的原始 URL 不应改变：%q", legacyPlan.url)
+	}
+}
+
+func TestParsePlayReferenceIgnoresDurationFragment(t *testing.T) {
+	url := BuildPlayURL("https://litepan.test", 7, "file-1", "影片.mkv", "token", false, nil) +
+		"#amane_duration=01:27:14"
+	ref, ok := ParsePlayReference(url)
+	if !ok {
+		t.Fatal("带时长 fragment 的播放地址应仍可解析")
+	}
+	if ref.AccountID != 7 || ref.FileID != "file-1" || ref.FileName != "影片.mkv" {
+		t.Fatalf("播放引用被 fragment 影响：%+v", ref)
+	}
+}

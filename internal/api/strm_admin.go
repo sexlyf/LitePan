@@ -378,8 +378,9 @@ func (h *Handler) updateStrmSettings(w http.ResponseWriter, r *http.Request) {
 type strmCurrentDirectoryItemDTO struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
-	Size  int64  `json:"size"`
-	IsDir bool   `json:"is_dir"`
+	Size        int64  `json:"size"`
+	DurationSec int64  `json:"duration_sec,omitempty"`
+	IsDir       bool   `json:"is_dir"`
 }
 
 type strmCurrentDirectoryDTO struct {
@@ -424,7 +425,7 @@ func (h *Handler) checkStrmDirectoryStatus(w http.ResponseWriter, r *http.Reques
 	items := make([]strm.CurrentDirectoryEntry, 0, len(in.Items))
 	for _, item := range in.Items {
 		items = append(items, strm.CurrentDirectoryEntry{
-			ID: item.ID, Name: item.Name, Size: item.Size, IsDir: item.IsDir,
+			ID: item.ID, Name: item.Name, Size: item.Size, DurationSec: item.DurationSec, IsDir: item.IsDir,
 		})
 	}
 	status, err := h.strm.CheckCurrentDirectoryStatus(r.Context(), in.AccountID, in.ParentID, in.Path, in.Dirs, items)
@@ -451,7 +452,7 @@ func (h *Handler) generateCurrentDirectoryStrm(w http.ResponseWriter, r *http.Re
 	items := make([]strm.CurrentDirectoryEntry, 0, len(in.Items))
 	for _, item := range in.Items {
 		items = append(items, strm.CurrentDirectoryEntry{
-			ID: item.ID, Name: item.Name, Size: item.Size, IsDir: item.IsDir,
+			ID: item.ID, Name: item.Name, Size: item.Size, DurationSec: item.DurationSec, IsDir: item.IsDir,
 		})
 	}
 	result, err := h.strm.GenerateCurrentDirectory(r.Context(), in.AccountID, in.ParentID, in.Path, in.Dirs, items)

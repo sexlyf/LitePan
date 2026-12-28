@@ -71,7 +71,8 @@ type FullListEntry struct {
 	FileID   string // 文件 ID
 	ParentID string // 父目录 ID（pid）
 	Name     string // 文件名
-	Size     int64  // 字节大小
+	Size        int64 // 字节大小
+	DurationSec int64 // 媒体时长（秒）
 }
 
 type FullListResult struct {

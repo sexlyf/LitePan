@@ -10,14 +10,15 @@ import (
 type fileDTO struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
-	Size    int64  `json:"size"`
-	IsDir   bool   `json:"is_dir"`
+	Size        int64  `json:"size"`
+	DurationSec int64  `json:"duration_sec,omitempty"`
+	IsDir       bool   `json:"is_dir"`
 	ModTime string `json:"mod_time,omitempty"`
 	IDKind  string `json:"id_kind,omitempty"`
 }
 
 func fileToDTO(f domain.FileItem) fileDTO {
-	dto := fileDTO{ID: f.ID, Name: f.Name, Size: f.Size, IsDir: f.IsDir}
+	dto := fileDTO{ID: f.ID, Name: f.Name, Size: f.Size, DurationSec: f.DurationSec, IsDir: f.IsDir}
 	dto.ModTime = FormatAPITime(f.ModTime)
 	dto.IDKind = apiFileIDKind(f.IDKind)
 	return dto
