@@ -155,6 +155,8 @@ type strmFileWriter struct {
 	isoFilename, sign, migrateISO  bool
 	owners                         scanOwnership
 	recordChange                   scanChangeRecorder
+	amaneRoot                      string
+	amaneEnabled                   bool
 }
 
 type strmFilePlan struct {
@@ -238,6 +240,16 @@ func (w strmFileWriter) plan(item mediaCandidate) (strmFilePlan, error) {
 func (w strmFileWriter) apply(plan strmFilePlan) (strmFileAction, error) {
 	if plan.action == strmFileConflict || plan.action == strmFileTooLong {
 		return plan.action, nil
+	}
+	// Amane 输出只跟随 LitePan 原有生成动作；它不参与 plan() 的增量判断。
+	shouldWrite := plan.action != strmFileSkip || w.mode == domain.StrmScanModeFullSync || plan.moveLegacy
+	if shouldWrite && w.amaneEnabled {
+		if strings.TrimSpace(w.amaneRoot) == "" {
+			return strmFileSkip, errors.New("Amane STRM 输出目录未配置")
+		}
+		if err := WriteStrmFile(w.amaneRoot, plan.relPath, plan.url); err != nil {
+			return strmFileSkip, err
+		}
 	}
 	if plan.legacyPath != "" {
 		var err error

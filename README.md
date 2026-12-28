@@ -92,9 +92,12 @@ services:
       - "42069:42069/udp"
     environment:
       - TZ=Asia/Shanghai
+      - LITEPAN_AMANE_STRM_DIR=/app/amane-strm
     volumes:
       - ./data:/app/data
       - ./strm:/app/strm
+      # 可选：启用 Amane 联动时保留此映射；不需要联动可删除
+      - ./amane-strm:/app/amane-strm
       - ./mounts:/app/mounts:shared
 
       # 可选：将 FUSE 读缓存单独映射，建议放到更快的磁盘
@@ -110,6 +113,7 @@ services:
     # 注意：也可以在程序内「目录整理 → TMDB 设置」填写反代主域名（自动补 /3 与 /t/p），与 hosts 二选一即可
 ```
 
+`./amane-strm:/app/amane-strm` 是可选映射：不使用 Amane 联动时可以删除，不影响 LitePan 启动和原有 STRM 功能。启用「辅助工具 → 增强工具 → Amane 联动」时，LitePan 会检查容器内 `/app/amane-strm` 是否确实挂载；未映射会提示先添加该映射。启用后，还需要将同一个宿主机目录映射给 Amane 容器，作为 Amane 的 STRM 输入目录。  
 打开 `http://你的IP:5211`，默认管理员密码均为admin。  
 需要 FUSE 时请确保宿主机具备 `/dev/fuse` 权限。
 

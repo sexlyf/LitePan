@@ -43,12 +43,13 @@ RUN apt-get update \
 
 WORKDIR /app
 
-RUN mkdir -p /app/data/log /app/strm /app/mounts
+RUN mkdir -p /app/data/log /app/strm /app/amane-strm /app/mounts
 
 COPY --from=build /out/litepan /app/litepan
 
 ENV LITEPAN_DATA_DIR=/app/data \
     LITEPAN_STRM_DIR=/app/strm \
+    LITEPAN_AMANE_STRM_DIR=/app/amane-strm \
     LITEPAN_LISTEN=:5211 \
     LITEPAN_LOG_LEVEL=info \
     TZ=Asia/Shanghai

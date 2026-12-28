@@ -26,6 +26,8 @@ type Service struct {
 	vals        map[string]string // 仅 DB 中存在的覆盖值
 }
 
+const KeyStrmToolAmaneEnabled = "strm_tool_amane_enabled"
+
 type configBatchWriter interface {
 	SetMany(ctx context.Context, values map[string]string) error
 }
@@ -50,6 +52,11 @@ func (s *Service) Reload(ctx context.Context) error {
 // New 构造服务并加载一次 DB 覆盖值。
 func New(ctx context.Context, repo domain.ConfigRepository) (*Service, error) {
 	specs := defaultSpecs()
+	specs = append(specs, Spec{
+		Key: KeyStrmToolAmaneEnabled, Type: TypeBool, Category: "strm",
+		Label: "Amane 联动", Description: "启用 STRM 双目录直接输出", Default: "false",
+		Hidden: true, SilentLog: true,
+	})
 	byKey := make(map[string]*Spec, len(specs))
 	for i := range specs {
 		byKey[specs[i].Key] = &specs[i]

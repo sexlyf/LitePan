@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -32,19 +33,20 @@ type RunningAccountLister interface {
 }
 
 type Service struct {
-	repo       domain.StrmTaskRepository
-	runs       domain.StrmRunRepository
-	branches   domain.StrmBranchRepository
-	dirCache   domain.StrmDirCacheRepository
-	files      *file.Service
-	playback   *playback.Service
-	settings   *settings.Service
-	dataDir    string
-	strmDir    string
-	listenAddr string
-	secret     []byte
-	bus        *eventbus.Bus
-	log        *slog.Logger
+	repo             domain.StrmTaskRepository
+	runs             domain.StrmRunRepository
+	branches         domain.StrmBranchRepository
+	dirCache         domain.StrmDirCacheRepository
+	files            *file.Service
+	playback         *playback.Service
+	settings         *settings.Service
+	dataDir          string
+	strmDir          string
+	amaneStrmDir     string
+	listenAddr       string
+	secret           []byte
+	bus              *eventbus.Bus
+	log              *slog.Logger
 
 	mu                       sync.Mutex
 	running                  map[int64]bool
@@ -70,19 +72,20 @@ type Service struct {
 }
 
 type ServiceOptions struct {
-	Repo       domain.StrmTaskRepository
-	Runs       domain.StrmRunRepository
-	Branches   domain.StrmBranchRepository
-	DirCache   domain.StrmDirCacheRepository
-	Files      *file.Service
-	Playback   *playback.Service
-	Settings   *settings.Service
-	DataDir    string
-	StrmDir    string
-	ListenAddr string
-	Secret     []byte
-	Bus        *eventbus.Bus
-	Log        *slog.Logger
+	Repo        domain.StrmTaskRepository
+	Runs        domain.StrmRunRepository
+	Branches    domain.StrmBranchRepository
+	DirCache    domain.StrmDirCacheRepository
+	Files       *file.Service
+	Playback    *playback.Service
+	Settings    *settings.Service
+	DataDir     string
+	StrmDir     string
+	AmaneStrmDir string
+	ListenAddr  string
+	Secret      []byte
+	Bus         *eventbus.Bus
+	Log         *slog.Logger
 }
 
 func NewService(opts ServiceOptions) *Service {
@@ -94,7 +97,11 @@ func NewService(opts ServiceOptions) *Service {
 	if strmDir == "" {
 		strmDir = filepath.Join(filepath.Dir(filepath.Clean(opts.DataDir)), "strm")
 	}
-	return &Service{
+	amaneStrmDir := strings.TrimSpace(opts.AmaneStrmDir)
+	if amaneStrmDir == "" {
+		amaneStrmDir = strings.TrimSpace(os.Getenv("LITEPAN_AMANE_STRM_DIR"))
+	}
+	svc := &Service{
 		repo:                  opts.Repo,
 		runs:                  opts.Runs,
 		branches:              opts.Branches,
@@ -104,6 +111,7 @@ func NewService(opts ServiceOptions) *Service {
 		settings:              opts.Settings,
 		dataDir:               opts.DataDir,
 		strmDir:               strmDir,
+		amaneStrmDir:          amaneStrmDir,
 		listenAddr:            opts.ListenAddr,
 		secret:                opts.Secret,
 		bus:                   opts.Bus,
@@ -119,6 +127,7 @@ func NewService(opts ServiceOptions) *Service {
 		fileOperations:        make(map[int64]struct{}),
 		internalMutationUntil: make(map[int64]time.Time),
 	}
+	return svc
 }
 
 func (s *Service) SetOrganizeBusyChecker(checker RunningAccountLister) {
@@ -765,7 +774,10 @@ func (s *Service) scanBaseURL() string {
 
 func (s *Service) scanSettings() ScanSettings {
 	if s.settings == nil {
-		return ScanSettings{DefaultExtensions: defaultExtensions, ConflictPolicy: domain.StrmConflictSizeDesc}
+		return ScanSettings{
+			DefaultExtensions: defaultExtensions, ConflictPolicy: domain.StrmConflictSizeDesc,
+			AmaneOutputDir: s.amaneStrmDir,
+		}
 	}
 	policy := normalizeConflictPolicy(s.settings.String(settings.KeyStrmConflictPolicy))
 	return ScanSettings{
@@ -779,6 +791,8 @@ func (s *Service) scanSettings() ScanSettings {
 		MetadataParentEnabled:  s.settings.Bool(settings.KeyStrmMetadataParentEnabled),
 		MetadataSyncMode:       normalizeMetadataSyncMode(s.settings.String(settings.KeyStrmMetadataSyncMode)),
 		Tool115TreeEnabled:     s.settings.Bool(settings.KeyStrmTool115TreeEnabled),
+		AmaneOutputDir:         s.amaneStrmDir,
+		AmaneEnabled:           s.settings.Bool(settings.KeyStrmToolAmaneEnabled) && s.amaneOutputAvailable(),
 	}
 }
 
@@ -957,4 +971,63 @@ func branchRelativePath(taskPath, branchPath string) string {
 		return strings.TrimPrefix(branchPath, prefix)
 	}
 	return ""
+}
+
+
+// AmaneIntegrationStatus describes whether the dedicated STRM destination is ready.
+type AmaneIntegrationStatus struct {
+	Enabled    bool   `json:"enabled"`
+	Available  bool   `json:"available"`
+	OutputDir  string `json:"output_dir,omitempty"`
+}
+
+func (s *Service) amaneOutputAvailable() bool {
+	if s == nil || strings.TrimSpace(s.amaneStrmDir) == "" {
+		return false
+	}
+	primary, err := filepath.Abs(s.strmDir)
+	if err != nil {
+		return false
+	}
+	secondary, err := filepath.Abs(s.amaneStrmDir)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(primary, secondary)
+	if err != nil || rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))) {
+		return false
+	}
+	rel, err = filepath.Rel(secondary, primary)
+	if err != nil || rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))) {
+		return false
+	}
+	info, err := os.Stat(secondary)
+	return err == nil && info.IsDir() && isMountedDirectory(secondary)
+}
+
+func (s *Service) AmaneIntegrationStatus() AmaneIntegrationStatus {
+	if s == nil {
+		return AmaneIntegrationStatus{}
+	}
+	enabled := s.settings != nil && s.settings.Bool(settings.KeyStrmToolAmaneEnabled)
+	return AmaneIntegrationStatus{
+		Enabled: enabled, Available: s.amaneOutputAvailable(), OutputDir: s.amaneStrmDir,
+	}
+}
+
+func (s *Service) SetAmaneIntegrationEnabled(ctx context.Context, enabled bool) error {
+	if s == nil {
+		return domain.Errorf(domain.CodeInternal, "STRM 服务不可用")
+	}
+	if enabled && !s.amaneOutputAvailable() {
+		return domain.Errorf(domain.CodeValidation, "Amane 专用 STRM 目录未映射，请先在 Docker 中映射 /app/amane-strm，再启用联动")
+	}
+	if s.settings == nil {
+		return domain.Errorf(domain.CodeInternal, "LitePan 设置服务不可用")
+	}
+	value := "false"
+	if enabled {
+		value = "true"
+	}
+	return s.settings.UpdateSilent(ctx, map[string]string{settings.KeyStrmToolAmaneEnabled: value})
 }

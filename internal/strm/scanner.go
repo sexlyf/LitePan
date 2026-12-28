@@ -37,6 +37,8 @@ type ScanSettings struct {
 	MetadataSyncMode       string
 	ISOFilenameEnabled     bool
 	Tool115TreeEnabled     bool
+	AmaneOutputDir         string
+	AmaneEnabled           bool
 }
 
 type ScanDeps struct {
@@ -294,6 +296,7 @@ func (f scanFinalizer) writeStrm(selected []mediaCandidate, owners scanOwnership
 	writer := strmFileWriter{
 		root: f.root, outputDir: f.rules.outputRelDir, baseURL: f.deps.BaseURL, mode: mode,
 		isoFilename: f.deps.Settings.ISOFilenameEnabled, sign: f.deps.SignEnabled, migrateISO: !onlyMissing, owners: owners,
+		amaneRoot: f.deps.Settings.AmaneOutputDir, amaneEnabled: f.deps.Settings.AmaneEnabled,
 		recordChange: f.deps.recordChange,
 	}
 	seen := make(map[string]struct{}, len(selected))

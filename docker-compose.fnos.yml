@@ -4,9 +4,12 @@ services:
     container_name: litepan
     environment:
       - TZ=Asia/Shanghai
+      - LITEPAN_AMANE_STRM_DIR=/app/amane-strm
     volumes:
       - /vol1/1000/docker/litepango/data:/app/data
       - /vol1/1000/docker/litepango/strm:/app/strm
+      # 可选：启用 Amane 联动时保留此映射；不需要联动可删除
+      - /vol1/1000/docker/litepango/amane-strm:/app/amane-strm
       - /vol1/1000/docker/litepango/mounts:/app/mounts:shared
     devices:
       - /dev/fuse:/dev/fuse
