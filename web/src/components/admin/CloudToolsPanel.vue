@@ -5,6 +5,7 @@ import { getApiErrorMessage } from "@/api/client";
 import {
   cloudToolsApi,
   type CloudTool115Status,
+  type CloudToolAmaneStatus,
 } from "@/api/cloudTools";
 import { confirm } from "@/composables/useConfirm";
 import { toast } from "@/composables/useToast";
@@ -24,7 +25,7 @@ const { runLoad } = useSettingsLoad();
 
 const searchQuery = computed(() => props.searchQuery);
 const pluginMatchCount = ref(0);
-const cardTitles = ["Emby/Jellyfin 反代", "飞牛影视反代", "115 STRM 增强", "夸克 STRM 接管", "AI 辅助识别", "目录整理分类", "STRM 删除监控"];
+const cardTitles = ["Emby/Jellyfin 反代", "飞牛影视反代", "115 STRM 增强", "Amane 联动", "夸克 STRM 接管", "AI 辅助识别", "目录整理分类", "STRM 删除监控"];
 
 function matches(title: string) {
   return containsQuery(title, searchQuery.value);
@@ -36,11 +37,14 @@ const hasMatch = computed(() => !activeQuery.value || cardTitles.some((title) =>
 const status = ref<CloudTool115Status>({ enabled: false, cache_count: 0, available: false });
 const saving = ref(false);
 const clearing = ref(false);
+const amaneStatus = ref<CloudToolAmaneStatus>({ enabled: false, available: false });
+const amaneSaving = ref(false);
 
 async function load() {
   await runLoad(async () => {
-    const st = await cloudToolsApi.status115();
+    const [st, amane] = await Promise.all([cloudToolsApi.status115(), cloudToolsApi.statusAmane()]);
     status.value = st;
+    amaneStatus.value = amane;
   }, "加载网盘工具状态失败");
 }
 
@@ -61,6 +65,21 @@ async function toggleEnabled() {
     toast.error(getApiErrorMessage(e, "修改开关失败"));
   } finally {
     saving.value = false;
+  }
+}
+
+async function toggleAmaneEnabled() {
+  amaneSaving.value = true;
+  const next = !amaneStatus.value.enabled;
+  try {
+    amaneStatus.value = await cloudToolsApi.setAmaneEnabled(next);
+    toast.success(next
+      ? "已启用：LitePan 将在原有 STRM 生成过程中额外输出一份到 Amane 专用目录"
+      : "已停用：LitePan 恢复为仅输出原有 STRM 目录");
+  } catch (e) {
+    toast.error(getApiErrorMessage(e, "修改 Amane 联动开关失败"));
+  } finally {
+    amaneSaving.value = false;
   }
 }
 
@@ -132,6 +151,39 @@ async function clearCache() {
             {{ clearing ? "清空中…" : "清空映射" }}
           </AppButton>
         </template>
+      </ToolCard>
+
+      <ToolCard
+        v-show="matches('Amane 联动')"
+        name="Amane 联动"
+        driver="STRM 双目录直接输出"
+        logo-text="AM"
+        :stat-value="amaneStatus.available ? '目录已就绪' : '目录未就绪'"
+        stat-label="Amane 专用目录"
+      >
+        <template #toggle>
+          <button
+            class="check-toggle"
+            type="button"
+            :class="{ on: amaneStatus.enabled }"
+            :aria-label="amaneStatus.enabled ? '停用 Amane 联动' : '启用 Amane 联动'"
+            :disabled="amaneSaving || (!amaneStatus.available && !amaneStatus.enabled)"
+            :title="amaneStatus.available ? '启用 / 停用' : '请先在 Docker 中映射 Amane 专用目录'"
+            @click="toggleAmaneEnabled"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M3.5 8.5 6.5 11.5 12.5 4.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </template>
+        启用后，LitePan 在一次网盘扫描和 STRM 生成过程中，直接向原有目录与 Amane 专用目录各写入一份 STRM；不增加 115 API 请求。增量判断始终只依据 LitePan 原有 STRM 目录。
       </ToolCard>
 
       <QuarkTVToolCard :search-query="searchQuery" />
