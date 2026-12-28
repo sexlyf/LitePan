@@ -85,7 +85,7 @@ func (h *Handler) setAmaneIntegrationEnabled(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if h.strm == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"success": false, "message": "STRM 服务不可用"})
+		writeJSON(w, http.StatusServiceUnavailable, Resp{Success: false, Message: "STRM 服务不可用"})
 		return
 	}
 	if err := h.strm.SetAmaneIntegrationEnabled(r.Context(), in.Enabled); err != nil {
