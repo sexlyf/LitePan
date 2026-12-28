@@ -6,65 +6,37 @@ import (
 	"testing"
 )
 
-func TestAmaneIntegrationEnabledPersists(t *testing.T) {
-	dataDir := t.TempDir()
-	primaryDir := filepath.Join(t.TempDir(), "strm")
-	amaneDir := filepath.Join(t.TempDir(), "amane-strm")
+func TestAmaneOutputAvailableRequiresIndependentExistingDirectory(t *testing.T) {
+	base := t.TempDir()
+	primaryDir := filepath.Join(base, "strm")
+	amaneDir := filepath.Join(base, "amane-strm")
 	if err := os.MkdirAll(primaryDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(amaneDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-
-	svc := &Service{dataDir: dataDir, strmDir: primaryDir, amaneStrmDir: amaneDir}
-	if err := svc.SetAmaneIntegrationEnabled(true); err != nil {
-		t.Fatal(err)
-	}
-	if !svc.AmaneIntegrationStatus().Enabled {
-		t.Fatal("Amane integration should be enabled")
+	svc := &Service{strmDir: primaryDir, amaneStrmDir: amaneDir}
+	if !svc.amaneOutputAvailable() {
+		t.Fatal("independent existing Amane directory should be available")
 	}
 
-	reloaded := &Service{dataDir: dataDir, strmDir: primaryDir, amaneStrmDir: amaneDir}
-	reloaded.loadAmaneIntegrationEnabled()
-	if !reloaded.AmaneIntegrationStatus().Enabled {
-		t.Fatal("Amane integration state was not restored")
-	}
-	if err := reloaded.SetAmaneIntegrationEnabled(false); err != nil {
-		t.Fatal(err)
-	}
-	if reloaded.AmaneIntegrationStatus().Enabled {
-		t.Fatal("Amane integration should be disabled")
-	}
-}
-
-func TestAmaneIntegrationRejectsMissingOrOverlappingDirectory(t *testing.T) {
-	base := t.TempDir()
-	primaryDir := filepath.Join(base, "strm")
-	if err := os.MkdirAll(primaryDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-
-	missing := &Service{
-		dataDir: t.TempDir(), strmDir: primaryDir,
-		amaneStrmDir: filepath.Join(base, "missing"),
-	}
-	if missing.AmaneIntegrationStatus().Available {
+	missing := &Service{strmDir: primaryDir, amaneStrmDir: filepath.Join(base, "missing")}
+	if missing.amaneOutputAvailable() {
 		t.Fatal("missing Amane directory must not be available")
 	}
-	if err := missing.SetAmaneIntegrationEnabled(true); err == nil {
-		t.Fatal("enabling without a mounted directory should fail")
-	}
 
-	overlapDir := filepath.Join(primaryDir, "nested")
-	if err := os.MkdirAll(overlapDir, 0o755); err != nil {
+	nestedDir := filepath.Join(primaryDir, "nested")
+	if err := os.MkdirAll(nestedDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	overlap := &Service{
-		dataDir: t.TempDir(), strmDir: primaryDir,
-		amaneStrmDir: overlapDir,
+	nested := &Service{strmDir: primaryDir, amaneStrmDir: nestedDir}
+	if nested.amaneOutputAvailable() {
+		t.Fatal("nested Amane output directory must be rejected")
 	}
-	if overlap.AmaneIntegrationStatus().Available {
-		t.Fatal("nested output directory must be rejected")
+
+	parent := &Service{strmDir: primaryDir, amaneStrmDir: base}
+	if parent.amaneOutputAvailable() {
+		t.Fatal("parent Amane output directory must be rejected")
 	}
 }
