@@ -66,7 +66,6 @@ func (h *Handler) clear115StrmDirCache(w http.ResponseWriter, r *http.Request) {
 	writeOK(w, map[string]any{"removed": n})
 }
 
-
 // getAmaneIntegrationStatus reports the dedicated STRM output destination.
 func (h *Handler) getAmaneIntegrationStatus(w http.ResponseWriter, _ *http.Request) {
 	if h.strm == nil {
