@@ -10,9 +10,11 @@ services:
       - "42069:42069/udp"
     environment:
       - TZ=Asia/Shanghai
+      - LITEPAN_AMANE_STRM_DIR=/app/amane-strm
     volumes:
       - ./data:/app/data
       - ./strm:/app/strm
+      - ./amane-strm:/app/amane-strm
       - ./mounts:/app/mounts:shared
 
       # 可选：将 FUSE 读缓存单独映射，建议放到更快的磁盘
