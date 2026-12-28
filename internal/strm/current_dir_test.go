@@ -8,6 +8,7 @@ import (
 	"litepan/internal/playback"
 	"litepan/internal/settings"
 	"os"
+	"strings"
 	"path/filepath"
 	"testing"
 	"time"
@@ -509,7 +510,7 @@ func TestCurrentDirectoryWriterWritesAmaneSTRMWithDuration(t *testing.T) {
 	if string(primaryContent) != string(amaneContent) {
 		t.Fatalf("两份 STRM URL 不一致：普通=%q，Amane=%q", primaryContent, amaneContent)
 	}
-	if string(primaryContent) != plan.url+"\\n" {
+	if string(primaryContent) != plan.url+"\n" {
 		t.Fatalf("STRM 内容=%q，期望 %q", primaryContent, plan.url+"\\n")
 	}
 }
