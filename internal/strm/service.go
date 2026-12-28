@@ -33,20 +33,20 @@ type RunningAccountLister interface {
 }
 
 type Service struct {
-	repo       domain.StrmTaskRepository
-	runs       domain.StrmRunRepository
-	branches   domain.StrmBranchRepository
-	dirCache   domain.StrmDirCacheRepository
-	files      *file.Service
-	playback   *playback.Service
-	settings   *settings.Service
-	dataDir      string
-	strmDir      string
-	amaneStrmDir string
-	listenAddr   string
-	secret       []byte
-	bus        *eventbus.Bus
-	log        *slog.Logger
+	repo             domain.StrmTaskRepository
+	runs             domain.StrmRunRepository
+	branches         domain.StrmBranchRepository
+	dirCache         domain.StrmDirCacheRepository
+	files            *file.Service
+	playback         *playback.Service
+	settings         *settings.Service
+	dataDir          string
+	strmDir          string
+	amaneStrmDir     string
+	listenAddr       string
+	secret           []byte
+	bus              *eventbus.Bus
+	log              *slog.Logger
 
 	mu                       sync.Mutex
 	running                  map[int64]bool
@@ -72,20 +72,20 @@ type Service struct {
 }
 
 type ServiceOptions struct {
-	Repo       domain.StrmTaskRepository
-	Runs       domain.StrmRunRepository
-	Branches   domain.StrmBranchRepository
-	DirCache   domain.StrmDirCacheRepository
-	Files      *file.Service
-	Playback   *playback.Service
-	Settings   *settings.Service
-	DataDir      string
-	StrmDir      string
+	Repo        domain.StrmTaskRepository
+	Runs        domain.StrmRunRepository
+	Branches    domain.StrmBranchRepository
+	DirCache    domain.StrmDirCacheRepository
+	Files       *file.Service
+	Playback    *playback.Service
+	Settings    *settings.Service
+	DataDir     string
+	StrmDir     string
 	AmaneStrmDir string
-	ListenAddr   string
-	Secret       []byte
-	Bus        *eventbus.Bus
-	Log        *slog.Logger
+	ListenAddr  string
+	Secret      []byte
+	Bus         *eventbus.Bus
+	Log         *slog.Logger
 }
 
 func NewService(opts ServiceOptions) *Service {
