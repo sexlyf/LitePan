@@ -243,9 +243,13 @@ func newScanRules(task *domain.StrmTask, settings ScanSettings) scanRules {
 	}
 }
 
-func (r scanRules) classify(fileID, name string, size int64, relDirs []string) classifiedScanFile {
-	return classifyScanFile(fileID, name, r.outputRelDir, size, relDirs,
+func (r scanRules) classify(fileID, name string, size, durationSec int64, relDirs []string) classifiedScanFile {
+	classified := classifyScanFile(fileID, name, r.outputRelDir, size, relDirs,
 		r.mediaExts, r.metadataExts, r.minMediaBytes, r.maxMetadataBytes, r.syncMetadata)
+	if classified.hasMedia {
+		classified.media.durationSec = durationSec
+	}
+	return classified
 }
 
 type scanHarvest struct {
@@ -778,7 +782,7 @@ func walkBaseBranchEntry(
 		if matchesKeywordRules(name, rules.excludeFiles) {
 			continue
 		}
-		classified := rules.classify(item.ID, name, item.Size, relDirs)
+		classified := rules.classify(item.ID, name, item.Size, item.DurationSec, relDirs)
 		if classified.hasMedia {
 			harvest.candidates = append(harvest.candidates, classified.media)
 			if deps.OnProgress != nil {
@@ -875,7 +879,7 @@ func walkScope(
 			if matchesKeywordRules(name, rules.excludeFiles) {
 				continue
 			}
-			classified := rules.classify(item.ID, name, item.Size, n.relDirs)
+			classified := rules.classify(item.ID, name, item.Size, item.DurationSec, n.relDirs)
 			if classified.hasMedia && !n.metadataOnly {
 				if detectSeries && !series {
 					series = episodeNamePattern.MatchString(name)

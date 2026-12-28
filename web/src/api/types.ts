@@ -83,6 +83,7 @@ export interface FileItem {
   id: string;
   name: string;
   size: number;
+  duration_sec?: number;
   is_dir: boolean;
   mod_time?: string;
   id_kind?: "path";

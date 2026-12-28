@@ -2,6 +2,7 @@ package strm
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -166,6 +167,17 @@ func (p strmFilePlan) pending() bool {
 	return p.action == strmFileCreate || p.action == strmFileUpdate || p.legacyPath != ""
 }
 
+func durationFragment(seconds int64) string {
+	if seconds <= 0 {
+		return ""
+	}
+	hours := seconds / 3600
+	if hours > 99 {
+		return ""
+	}
+	return fmt.Sprintf("#amane_duration=%02d:%02d:%02d", hours, (seconds%3600)/60, seconds%60)
+}
+
 func (w strmFileWriter) plan(item mediaCandidate) (strmFilePlan, error) {
 	plan := strmFilePlan{relPath: LocalRelPath(w.outputDir, item.relDirs, item.fileName, w.isoFilename)}
 	path := filepath.Join(w.root, plan.relPath)
@@ -211,6 +223,9 @@ func (w strmFileWriter) plan(item mediaCandidate) (strmFilePlan, error) {
 
 	owners := w.owners
 	plan.url = BuildPlayURL(w.baseURL, owners.accountID, item.fileID, item.fileName, owners.token, w.sign, owners.secret)
+	if fragment := durationFragment(item.durationSec); fragment != "" {
+		plan.url += fragment
+	}
 	switch {
 	case !exists && !plan.moveLegacy:
 		plan.action = strmFileCreate

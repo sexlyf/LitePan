@@ -69,5 +69,6 @@ func playURLPath(value string) string {
 		return u.EscapedPath()
 	}
 	pathValue, _, _ := strings.Cut(text, "?")
+	pathValue, _, _ = strings.Cut(pathValue, "#")
 	return pathValue
 }

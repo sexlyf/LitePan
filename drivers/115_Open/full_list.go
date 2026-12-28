@@ -112,7 +112,8 @@ func collectFullListPages(ctx context.Context, fetch fullListPageFetcher) (drive
 				FileID:   fileID,
 				ParentID: parentID,
 				Name:     name,
-				Size:     f.entrySize(),
+				Size:        f.entrySize(),
+				DurationSec: f.PlayLong.int64(),
 			})
 		}
 		if len(seen) == before {

@@ -9,10 +9,11 @@ import (
 )
 
 type mediaCandidate struct {
-	fileID   string
-	fileName string
-	size     int64
-	relDirs  []string
+	fileID      string
+	fileName    string
+	size        int64
+	durationSec int64
+	relDirs     []string
 }
 
 func selectConflictWinners(items []mediaCandidate, policy string) ([]mediaCandidate, int64) {

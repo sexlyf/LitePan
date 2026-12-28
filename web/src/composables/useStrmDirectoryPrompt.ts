@@ -7,6 +7,7 @@ function buildDirectoryItems(files: FileItem[]) {
     id: file.id,
     name: file.name,
     size: file.size,
+    duration_sec: file.duration_sec,
     is_dir: file.is_dir,
   }));
 }

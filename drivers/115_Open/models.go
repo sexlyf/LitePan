@@ -39,6 +39,7 @@ type fileEntry struct {
 	S            flexNumber     `json:"s"`
 	FS           flexNumber     `json:"fs"`
 	Size         flexNumber     `json:"size"`
+	PlayLong     flexNumber     `json:"play_long"`
 	Thumb        string         `json:"thumb"`
 	Thumbnail    string         `json:"thumbnail"`
 	T            flexNumber     `json:"t"`
@@ -142,7 +143,8 @@ func fileToItem(e fileEntry) domain.FileItem {
 		Name:   e.entryName(),
 		Size:   e.entrySize(),
 		IsDir:  e.isDirectory(),
-		IDKind: domain.IDStable,
+		IDKind:      domain.IDStable,
+		DurationSec: e.PlayLong.int64(),
 	}
 	if sha1 := strings.TrimSpace(e.Sha1); sha1 != "" {
 		item.Hash = map[domain.HashType]string{domain.HashSHA1: sha1}

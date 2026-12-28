@@ -22,8 +22,9 @@ const (
 type FileItem struct {
 	ID      string
 	Name    string
-	Size    int64
-	IsDir   bool
+	Size        int64
+	DurationSec int64 // 媒体时长（秒）；驱动原有列表响应提供时填写
+	IsDir       bool
 	ModTime time.Time
 	Hash    map[HashType]string
 	Thumb   string

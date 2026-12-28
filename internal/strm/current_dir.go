@@ -10,10 +10,11 @@ import (
 )
 
 type CurrentDirectoryEntry struct {
-	ID    string
-	Name  string
-	Size  int64
-	IsDir bool
+	ID          string
+	Name        string
+	Size        int64
+	DurationSec int64
+	IsDir       bool
 }
 
 type CurrentDirectoryResult struct {
@@ -189,7 +190,7 @@ func (s *Service) prepareCurrentDirectoryWork(ctx context.Context, accountID int
 				if child.IsDir || strings.TrimSpace(child.ID) == "" || matchesKeywordRules(child.Name, rules.excludeFiles) {
 					continue
 				}
-				classified := rules.classify(child.ID, child.Name, child.Size, childDirs)
+				classified := rules.classify(child.ID, child.Name, child.Size, child.DurationSec, childDirs)
 				if classified.hasMetadata {
 					metadataItems = append(metadataItems, classified.metadata)
 				}
@@ -218,7 +219,7 @@ func classifyCurrentDirectoryEntries(items []CurrentDirectoryEntry, relDirs []st
 		if item.IsDir || name == "" || strings.TrimSpace(item.ID) == "" || matchesKeywordRules(name, rules.excludeFiles) {
 			continue
 		}
-		classified := rules.classify(item.ID, name, item.Size, relDirs)
+		classified := rules.classify(item.ID, name, item.Size, item.DurationSec, relDirs)
 		if classified.hasMedia {
 			candidates = append(candidates, classified.media)
 		} else if classified.hasMetadata {

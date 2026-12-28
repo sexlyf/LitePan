@@ -235,6 +235,7 @@ export interface StrmCurrentDirectoryItem {
   id: string;
   name: string;
   size: number;
+  duration_sec?: number;
   is_dir: boolean;
 }
 
