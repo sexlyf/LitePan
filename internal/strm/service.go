@@ -6,11 +6,9 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"litepan/internal/domain"
@@ -44,7 +42,6 @@ type Service struct {
 	dataDir      string
 	strmDir      string
 	amaneStrmDir string
-	amaneEnabled atomic.Bool
 	listenAddr   string
 	secret       []byte
 	bus        *eventbus.Bus
@@ -129,7 +126,6 @@ func NewService(opts ServiceOptions) *Service {
 		fileOperations:        make(map[int64]struct{}),
 		internalMutationUntil: make(map[int64]time.Time),
 	}
-	svc.loadAmaneIntegrationEnabled()
 	return svc
 }
 
@@ -779,7 +775,7 @@ func (s *Service) scanSettings() ScanSettings {
 	if s.settings == nil {
 		return ScanSettings{
 			DefaultExtensions: defaultExtensions, ConflictPolicy: domain.StrmConflictSizeDesc,
-			AmaneOutputDir: s.amaneStrmDir, AmaneEnabled: s.amaneEnabled.Load(),
+			AmaneOutputDir: s.amaneStrmDir,
 		}
 	}
 	policy := normalizeConflictPolicy(s.settings.String(settings.KeyStrmConflictPolicy))
@@ -795,7 +791,7 @@ func (s *Service) scanSettings() ScanSettings {
 		MetadataSyncMode:       normalizeMetadataSyncMode(s.settings.String(settings.KeyStrmMetadataSyncMode)),
 		Tool115TreeEnabled:     s.settings.Bool(settings.KeyStrmTool115TreeEnabled),
 		AmaneOutputDir:         s.amaneStrmDir,
-		AmaneEnabled:           s.amaneEnabled.Load(),
+		AmaneEnabled:           s.settings.Bool(settings.KeyStrmToolAmaneEnabled),
 	}
 }
 
@@ -984,16 +980,6 @@ type AmaneIntegrationStatus struct {
 	OutputDir  string `json:"output_dir,omitempty"`
 }
 
-func (s *Service) loadAmaneIntegrationEnabled() {
-	if s == nil || strings.TrimSpace(s.dataDir) == "" {
-		return
-	}
-	data, err := os.ReadFile(filepath.Join(s.dataDir, "amane-integration-enabled"))
-	if err == nil && strings.TrimSpace(string(data)) == "true" {
-		s.amaneEnabled.Store(true)
-	}
-}
-
 func (s *Service) amaneOutputAvailable() bool {
 	if s == nil || strings.TrimSpace(s.amaneStrmDir) == "" {
 		return false
@@ -1022,34 +1008,25 @@ func (s *Service) AmaneIntegrationStatus() AmaneIntegrationStatus {
 	if s == nil {
 		return AmaneIntegrationStatus{}
 	}
+	enabled := s.settings != nil && s.settings.Bool(settings.KeyStrmToolAmaneEnabled)
 	return AmaneIntegrationStatus{
-		Enabled: s.amaneEnabled.Load(), Available: s.amaneOutputAvailable(), OutputDir: s.amaneStrmDir,
+		Enabled: enabled, Available: s.amaneOutputAvailable(), OutputDir: s.amaneStrmDir,
 	}
 }
 
-func (s *Service) SetAmaneIntegrationEnabled(enabled bool) error {
+func (s *Service) SetAmaneIntegrationEnabled(ctx context.Context, enabled bool) error {
 	if s == nil {
 		return domain.Errorf(domain.CodeInternal, "STRM 服务不可用")
 	}
 	if enabled && !s.amaneOutputAvailable() {
 		return domain.Errorf(domain.CodeValidation, "Amane 专用 STRM 目录未就绪，请检查 Docker 目录映射")
 	}
-	if strings.TrimSpace(s.dataDir) == "" {
-		return domain.Errorf(domain.CodeInternal, "LitePan 数据目录不可用")
+	if s.settings == nil {
+		return domain.Errorf(domain.CodeInternal, "LitePan 设置服务不可用")
 	}
-	path := filepath.Join(s.dataDir, "amane-integration-enabled")
-	temp := path + ".tmp"
-	value := "false\n"
+	value := "false"
 	if enabled {
-		value = "true\n"
+		value = "true"
 	}
-	if err := os.WriteFile(temp, []byte(value), 0o600); err != nil {
-		return err
-	}
-	if err := os.Rename(temp, path); err != nil {
-		_ = os.Remove(temp)
-		return err
-	}
-	s.amaneEnabled.Store(enabled)
-	return nil
+	return s.settings.UpdateSilent(ctx, map[string]string{settings.KeyStrmToolAmaneEnabled: value})
 }
