@@ -1,0 +1,22 @@
+.admin-tabbed-page {
+  padding-bottom: 24px;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-form__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.settings-card__loading {
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 16px 0 20px;
+}

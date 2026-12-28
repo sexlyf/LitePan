@@ -1,0 +1,53 @@
+package dav
+
+import (
+	"context"
+	"os"
+
+	"golang.org/x/net/webdav"
+
+	"litepan/internal/driver"
+)
+
+func (fs *FileSystem) openUpload(ctx context.Context, name string, flag int) (webdav.File, error) {
+	exclusive := flag&os.O_EXCL != 0
+	plan, err := fs.planUpload(ctx, ParseWebDAVPath(name), exclusive, false)
+	if err != nil {
+		return nil, err
+	}
+	if plan.noop {
+		return &noopUpload{}, nil
+	}
+	tmp, release, err := fs.createWebDAVTempFile()
+	if err != nil {
+		return nil, err
+	}
+	return &uploadHandle{
+		fs:        fs,
+		ctx:       ctx,
+		accountID: plan.accountID,
+		parentID:  plan.parentID,
+		fileName:  plan.fileName,
+		file:      tmp,
+		release:   release,
+	}, nil
+}
+
+func (u *uploadHandle) Close() error {
+	if u.closed {
+		return nil
+	}
+	u.closed = true
+	defer u.release()
+	if err := u.file.Close(); err != nil {
+		return err
+	}
+	req := driver.LocalUploadRequest{
+		LocalPath:      u.file.Name(),
+		FileName:       u.fileName,
+		ParentID:       u.parentID,
+		ConflictPolicy: "overwrite",
+	}
+	_, err := u.fs.files.UploadLocal(u.ctx, u.accountID, req)
+	return err
+}
