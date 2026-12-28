@@ -1020,7 +1020,7 @@ func (s *Service) SetAmaneIntegrationEnabled(ctx context.Context, enabled bool) 
 		return domain.Errorf(domain.CodeInternal, "STRM 服务不可用")
 	}
 	if enabled && !s.amaneOutputAvailable() {
-		return domain.Errorf(domain.CodeValidation, "Amane 专用 STRM 目录未就绪，请检查 Docker 目录映射")
+		return domain.Errorf(domain.CodeValidation, "Amane 专用 STRM 目录未映射，请先在 Docker 中映射 /app/amane-strm，再启用联动")
 	}
 	if s.settings == nil {
 		return domain.Errorf(domain.CodeInternal, "LitePan 设置服务不可用")
