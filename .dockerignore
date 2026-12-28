@@ -1,6 +1,7 @@
 # 运行数据与挂载点
 data
 strm
+amane-strm
 mounts
 *.db
 *.db-wal
