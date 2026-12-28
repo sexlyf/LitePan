@@ -1176,6 +1176,7 @@ func TestBuiltinMagnetRecoversPartFileAndPersistsCompletion(t *testing.T) {
 			client.Close()
 			t.Fatal(err)
 		}
+		spec.DisableInitialPieceCheck = true
 		tor, err := addBuiltinMagnetTorrent(client, spec, baseDir)
 		if err != nil {
 			client.Close()
