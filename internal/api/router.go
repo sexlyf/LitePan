@@ -399,6 +399,10 @@ func NewRouter(d Deps) http.Handler {
 					r.Post("/enabled", h.set115StrmToolEnabled)
 					r.Post("/cache/clear", h.clear115StrmDirCache)
 				})
+				r.Route("/tools/amane", func(r chi.Router) {
+					r.Get("/status", h.getAmaneIntegrationStatus)
+					r.Post("/enabled", h.setAmaneIntegrationEnabled)
+				})
 				r.Route("/tools/strm-delete", func(r chi.Router) {
 					r.Get("/config", h.getStrmDeleteTool)
 					r.Put("/config", h.updateStrmDeleteTool)
