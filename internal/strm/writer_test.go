@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"litepan/internal/domain"
 )
 
 func TestLocalRelPathKeepsExistingNamingWhenISOCompatibilityDisabled(t *testing.T) {
@@ -268,5 +270,61 @@ func TestParsePlayReferenceIgnoresDurationFragment(t *testing.T) {
 	}
 	if ref.AccountID != 7 || ref.FileID != "file-1" || ref.FileName != "影片.mkv" {
 		t.Fatalf("播放引用被 fragment 影响：%+v", ref)
+	}
+}
+
+
+func TestStrmWriterWritesAmaneOutputInSameGeneration(t *testing.T) {
+	root := t.TempDir()
+	amaneRoot := t.TempDir()
+	writer := strmFileWriter{
+		root: root, amaneRoot: amaneRoot, amaneEnabled: true,
+		outputDir: "任务", baseURL: "https://litepan.test",
+		owners: scanOwnership{accountID: 7, token: "token"},
+	}
+	item := mediaCandidate{fileID: "file-1", fileName: "影片.mkv", durationSec: 5234}
+	plan, err := writer.plan(item)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := writer.apply(plan); err != nil {
+		t.Fatal(err)
+	}
+	primary, err := os.ReadFile(filepath.Join(root, "任务", "影片.strm"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondary, err := os.ReadFile(filepath.Join(amaneRoot, "任务", "影片.strm"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(primary) != string(secondary) {
+		t.Fatalf("双目录 STRM 内容不一致：primary=%q secondary=%q", primary, secondary)
+	}
+}
+
+func TestAmaneOutputDoesNotParticipateInIncrementalMissingDecision(t *testing.T) {
+	root := t.TempDir()
+	amaneRoot := t.TempDir()
+	writer := strmFileWriter{
+		root: root, amaneRoot: amaneRoot, amaneEnabled: true,
+		outputDir: "任务", mode: domain.StrmScanModeIncrementalMissing,
+		owners: scanOwnership{accountID: 7, token: "token"},
+	}
+	if err := WriteStrmFile(root, filepath.Join("任务", "影片.strm"), "existing"); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := writer.plan(mediaCandidate{fileID: "file-1", fileName: "影片.mkv"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.action != strmFileSkip {
+		t.Fatalf("LitePan 原目录已存在时应跳过，action=%v", plan.action)
+	}
+	if _, err := writer.apply(plan); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(amaneRoot, "任务", "影片.strm")); !os.IsNotExist(err) {
+		t.Fatalf("Amane 目录不应参与增量补齐判断，stat err=%v", err)
 	}
 }
